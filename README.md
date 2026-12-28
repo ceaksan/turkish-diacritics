@@ -229,7 +229,7 @@ turkish-check.py
 2. **hunspell suggestion quality**: Some corrections are partial (e.g., `karsilasilan` gets partially corrected). This is a hunspell limitation.
 3. **Morphological gaps**: Not all inflected forms are in the lookup table. Simple suffix concatenation doesn't cover Turkish vowel harmony and stem changes.
 4. **Prefix whitelist**: Short whitelist words (3-4 chars) only do exact matching to avoid false negatives on unrelated Turkish words.
-5. **Source text typos**: The hook correctly flags source typos but the suggested correction may be wrong (e.g., `isiyorum` flagged but correction should be `istiyorum`, not `isiyorum`).
+5. **Source text typos**: The hook correctly flags source typos but the suggested correction may be wrong (e.g., `isiyorum` flagged but correction should be `istiyorum`, not `ışıyorum`).
 
 ## License
 

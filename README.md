@@ -172,7 +172,7 @@ The Layer 3 lookup table was compared with a fine-tuned ByT5-small (300M params)
 | --- | --- | --- |
 | Words from the lookup table (200 sample) | 100% (by construction) | 96.5% (seen in training data) |
 | Changed words that should stay the same (50 sample) | 0 | 6 |
-| Exact sentence match (31 sentences) | 0 | 12 |
+| Exact sentence match, case-insensitive (31 sentences) | 0 | 12 |
 | Context disambiguation (7 pairs) | N/A | 2/7 |
 | Speed | dictionary lookup | 836 ms/word on CPU |
 

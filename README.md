@@ -1,12 +1,12 @@
 # turkish-diacritics
 
-Claude Code plugin and global hook that validates Turkish diacritics in content files. Catches missing **c, g, i, o, s, u** characters using hunspell-based multi-layer detection with zero token cost.
+Claude Code plugin and global hook that validates Turkish diacritics in content files. Catches missing **ç, ğ, ı, ö, ş, ü** characters using hunspell-based multi-layer detection with zero token cost.
 
 ## Problem
 
 LLMs (including Claude) drop Turkish diacritics when generating long-form content:
 
-- `c` becomes `c`, `g` becomes `g`, `i` becomes `i`, `o` becomes `o`, `s` becomes `s`, `u` becomes `u`
+- `ç` becomes `c`, `ğ` becomes `g`, `ı` becomes `i`, `ö` becomes `o`, `ş` becomes `s`, `ü` becomes `u`
 - Prompt-level warnings ("use proper Turkish characters") are insufficient
 - Manual proofreading is slow, expensive, and error-prone
 - Errors are often caught only after publication
@@ -56,7 +56,7 @@ sudo apt-get install hunspell hunspell-tr
 
 ```bash
 echo "ozellik" | hunspell -d tr_TR -a
-# Should show suggestions including "ozellik"
+# Should show suggestions including "özellik"
 ```
 
 If `tr_TR` dictionary is not found, download from [tdd-ai/hunspell-tr](https://github.com/tdd-ai/hunspell-tr) and place `tr_TR.dic` + `tr_TR.aff` in your hunspell dictionary path (`~/Library/Spelling/` on macOS, `/usr/share/hunspell/` on Linux).
@@ -166,16 +166,23 @@ Fix these Turkish character errors using Edit tool.
 
 ## Benchmarks
 
-The rule-based system was benchmarked against a fine-tuned ByT5-small (300M params) model on the same test set:
+The Layer 3 lookup table was compared with a fine-tuned ByT5-small (300M params) model, [ceaksan/byt5-turkish-diacritics](https://huggingface.co/ceaksan/byt5-turkish-diacritics). Hunspell (Layers 1 and 2) was not part of this comparison.
 
-| Metric | Rule-based | ByT5 |
+| Metric | Lookup table (Layer 3) | ByT5 |
 | --- | --- | --- |
-| Word accuracy (200 sample) | 100% | 96.5% |
-| False positives (50 sample) | 0 | 6 |
-| Speed | 0ms/word | 836ms/word |
+| Words from the lookup table (200 sample) | 100% (by construction) | 96.5% (seen in training data) |
+| Changed words that should stay the same (50 sample) | 0 | 6 |
+| Exact sentence match (31 sentences) | 0 | 12 |
 | Context disambiguation (7 pairs) | N/A | 2/7 |
+| Speed | dictionary lookup | 836 ms/word on CPU |
 
-The rule-based system outperforms ML on word-level tasks. ML models may add value for sentence-level context disambiguation with larger training datasets and better architectures (token classification vs seq2seq). See `notebooks/` for experiment details.
+**These numbers do not show which approach is more accurate:**
+
+- The 200 test words were sampled from `ambiguous-lookup.tsv`, the same table the rule-based side looks words up in, so its 100% is guaranteed.
+- All 200 words were also in the ByT5 training file, so 96.5% does not measure accuracy on unseen words.
+- The 50 words that should stay the same came from `whitelist.dic` and `tech.dic`. Those words were also in the training file, and conflicting lookup entries had been removed before the final run.
+
+A fair comparison needs a test set that neither side has seen. The plugin uses rules because they are fast and predictable, and an error can be fixed by editing a dictionary file. See `notebooks/` and `scripts/` for experiment details.
 
 ## Data Sources
 
@@ -213,12 +220,12 @@ turkish-check.py
 | Script | Purpose |
 | --- | --- |
 | `scripts/prepare_training_data.py` | Generate training pairs from Turkish content for ML experiments |
-| `scripts/compare_benchmark.py` | Rule-based vs ML model comparison benchmark |
+| `scripts/compare_benchmark.py` | Lookup table vs ML model comparison (not a held-out test, see Benchmarks) |
 | `scripts/sentence_benchmark.py` | Sentence-level context disambiguation benchmark |
 
 ## Limitations
 
-1. **No context disambiguation**: The rule-based system cannot distinguish between "bas" (press) and "bas" (head) based on sentence context. Context-dependent words are skipped to avoid false positives.
+1. **No context disambiguation**: The rule-based system cannot distinguish between "bas" (press) and "baş" (head) based on sentence context. Context-dependent words are skipped to avoid false positives.
 2. **hunspell suggestion quality**: Some corrections are partial (e.g., `karsilasilan` gets partially corrected). This is a hunspell limitation.
 3. **Morphological gaps**: Not all inflected forms are in the lookup table. Simple suffix concatenation doesn't cover Turkish vowel harmony and stem changes.
 4. **Prefix whitelist**: Short whitelist words (3-4 chars) only do exact matching to avoid false negatives on unrelated Turkish words.
